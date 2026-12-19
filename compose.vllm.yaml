@@ -1,0 +1,45 @@
+services:
+  model:
+    image: vllm/vllm-openai-cpu@sha256:5af55dea0e78377c16e1c54d328e6a39134d62ea6c88374fd6bebe2918977a35
+    ports:
+      - "127.0.0.1:8001:8000"
+    shm_size: 1gb
+    volumes:
+      - type: bind
+        source: ${FOLIO_BASE_DIR:-./artifacts/base}
+        target: /models/base
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./artifacts/adapter
+        target: /models/adapter
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      VLLM_CPU_KVCACHE_SPACE: "1"
+      VLLM_CPU_OMP_THREADS_BIND: "auto"
+      VLLM_NO_USAGE_STATS: "1"
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "3"
+    command:
+      - /models/base
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --dtype
+      - bfloat16
+      - --max-model-len
+      - "4096"
+      - --max-num-seqs
+      - "1"
+      - --kv-cache-memory-bytes
+      - "134217728"
+      - --enforce-eager
+      - --enable-lora
+      - --max-lora-rank
+      - "8"
+      - --lora-modules
+      - benchmark-extractor=/models/adapter

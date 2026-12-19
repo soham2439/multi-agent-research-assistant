@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#163633">
+  <meta name="referrer" content="no-referrer">
+  <title>Folio · Research workspace</title>
+  <link rel="icon" href="/static/folio.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="/static/fonts/dm-sans.woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to workspace</a>
+  <aside id="sidebar" aria-label="Research history">
+    <div class="brand">
+      <img src="/static/folio.svg" alt="" width="36" height="36">
+      <span>Folio</span>
+      <button class="icon-only" id="close-drawer" aria-label="Close sidebar">
+        <svg aria-hidden="true"><use href="/static/icons.svg#x"></use></svg>
+      </button>
+    </div>
+    <button class="new" data-action="new">
+      <svg aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>New research
+    </button>
+    <div class="history-title">
+      <h2>History</h2>
+      <button class="icon-only" data-action="search" aria-label="Search history" aria-expanded="false" aria-controls="filter">
+        <svg aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>
+      </button>
+    </div>
+    <input type="search" placeholder="Find a question…" id="filter" aria-label="Find a question" hidden>
+    <nav id="history" aria-label="Previous questions"></nav>
+    <button id="more" data-action="more" hidden>Load older questions</button>
+    <div class="side-footer">
+      <button data-action="help">
+        <svg aria-hidden="true"><use href="/static/icons.svg#help"></use></svg>How it works
+      </button>
+    </div>
+  </aside>
+  <dialog id="drawer" aria-label="Research history"></dialog>
+  <div id="content">
+    <header>
+      <button class="icon-only" aria-label="Toggle sidebar" aria-controls="sidebar" id="toggle">
+        <svg aria-hidden="true"><use href="/static/icons.svg#panel"></use></svg>
+      </button>
+      <button class="mini-brand" aria-label="Folio home" data-action="new">
+        <img src="/static/folio.svg" alt="" width="24" height="24">Folio
+      </button>
+      <span class="crumb">Workspace</span>
+      <svg class="crumb" aria-hidden="true"><use href="/static/icons.svg#chevron"></use></svg>
+      <span id="location">New research</span>
+      <button id="status" data-action="status"><span class="dot"></span><span id="connection">Connecting</span></button>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript>This workspace requires JavaScript. Enable it and refresh to start researching.</noscript>
+    </main>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
