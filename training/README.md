@@ -12,6 +12,10 @@ These small holdouts are checks for regressions. Evaluate with a larger, indepen
 
 ## Reproduce the run
 
+The [bundled adapter](adapter/) contains the learned rank-8 projections for this task. The original [Qwen base](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775) is downloaded separately. Its [license and attribution](adapter/LICENSE) accompany the adapter. This project froze the base and trained the additional projections on the examples described above.
+
+To use these weights, install the training dependencies and skip the training command. The evaluator and development server use a new run in `artifacts/adapter` when present and otherwise use `training/adapter`. Pass `--adapter training/adapter` to select the bundled run explicitly.
+
 Use Python 3.12 and an NVIDIA driver compatible with CUDA 12.8. Create an isolated training environment to keep GPU packages separate from the web app. The first load downloads around 1 GB of model files. A local copy of the same snapshot can be selected with `--base PATH` on each command.
 
 ```powershell
@@ -21,8 +25,7 @@ python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/
 python -m pip install -r training/requirements.txt
 python -m unittest training.test_data
 python -m training.train
-python -m training.evaluate --baseline
-python -m training.evaluate
+python -m training.evaluate --compare
 ```
 
 On Linux use `source .venv-train/bin/activate` for activation. For a short installation check, run `python -m training.train --limit 4 --epochs 1 --output artifacts/smoke`. The default training run writes the adapter and `run.json` to `artifacts/adapter`. Use a fresh `--output` directory for another run and pass that directory as `--adapter` to the evaluator and server. The evaluator saves full predictions under `artifacts/`. Use `--cpu` with evaluation or serving when CUDA is unavailable. CPU inference loads the base in float32, so results can differ from 4-bit inference.
@@ -55,7 +58,28 @@ Use a separate [vLLM-compatible GPU environment](https://docs.vllm.ai/en/stable/
 vllm serve Qwen/Qwen2.5-0.5B-Instruct \
   --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
   --host 127.0.0.1 --port 8001 --dtype half --max-model-len 4096 \
-  --enable-lora --max-lora-rank 8 --lora-modules "benchmark-extractor=$PWD/artifacts/adapter"
+  --enable-lora --max-lora-rank 8 --lora-modules "benchmark-extractor=$PWD/training/adapter"
 ```
 
 [vLLM loads the adapter by name](https://docs.vllm.ai/en/stable/features/lora/) on the half-precision base and manages the attention KV cache with paged blocks. The URL and model name above stay the same. Check `curl http://127.0.0.1:8001/v1/models` for the adapter before starting the web app. The vLLM deployment and the Transformers development server use different inference engines and numerical precision.
+
+### Docker CPU serving
+
+The separate [x86-64 CPU service](../compose.vllm.yaml) mounts the base snapshot and adapter read-only and publishes port 8001 on loopback. Use Docker with Linux containers. Close any development server using that port. From the repository root, download the pinned base once with the training environment, or point `FOLIO_BASE_DIR` at an existing copy containing `model.safetensors`, `config.json` and tokenizer files.
+
+```powershell
+python -c "from huggingface_hub import snapshot_download; from training.model import BASE, REVISION; snapshot_download(BASE, revision=REVISION, local_dir='artifacts/base')"
+docker compose -f compose.vllm.yaml up -d
+docker compose -f compose.vllm.yaml logs -f model
+```
+
+With the model ready, run these commands in the **application** environment. The first probe checks an unseen fictional benchmark, the second sends an EfficientNet evidence note through Pydantic AI and checks its citation. Both return a nonzero exit code on failure, including a fallback to the parser.
+
+```powershell
+$env:FOLIO_MODEL_URL = "http://127.0.0.1:8001/v1"
+python -m training.probe
+python -m folio.probe
+python -m uvicorn folio.app:app --port 8000
+```
+
+Stop the model with `docker compose -f compose.vllm.yaml down`. The container disables external model downloads. Ensure that the local base and the adapter match before starting it.

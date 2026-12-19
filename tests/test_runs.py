@@ -28,6 +28,10 @@ def test_home_and_agent_card(client):
         ("QLoRA Vicuna", {99.3, 97.8}),
         ("RAG TriviaQA", {55.8, 54.8}),
         ("BERT on ImageNet", set()),
+        ("ResNet50", {76}),
+        ("EfficientNetB7", {84.3}),
+        ("EfficientNet-B6 on ImageNet", set()),
+        ("BERT SQuAD v3.0", set()),
         ("nonexistent-topic-xxx", set()),
     ],
 )

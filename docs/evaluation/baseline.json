@@ -1,0 +1,82 @@
+{
+  "adapter": false,
+  "device": "CUDA NF4",
+  "count": 7,
+  "passing": {
+    "schema": 0,
+    "verbatim_support": 0,
+    "exact_result": 0
+  },
+  "predictions": [
+    {
+      "input": "PineLite achieved 81.4 accuracy on Canopy.",
+      "expected": "{\"results\": [{\"model\": \"PineLite\", \"dataset\": \"Canopy\", \"metric\": \"accuracy\", \"value\": 81.4, \"quote\": \"PineLite achieved 81.4 accuracy on Canopy.\"}]}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"PineLite\",\n      \"dataset\": \"Canopy\",\n      \"metric\": \"accuracy\",\n      \"value\": \"81.4\",\n      \"quote\": \"\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "On Nova, Orbit-X reached 75.8 F1.",
+      "expected": "{\"results\": [{\"model\": \"Orbit-X\", \"dataset\": \"Nova\", \"metric\": \"F1\", \"value\": 75.8, \"quote\": \"On Nova, Orbit-X reached 75.8 F1.\"}]}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"Orbit-X\",\n      \"dataset\": \"F1\",\n      \"metric\": \"F1\",\n      \"value\": 75.8,\n      \"quote\": \"\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "Sail scored 32.9 BLEU on Marine.",
+      "expected": "{\"results\": [{\"model\": \"Sail\", \"dataset\": \"Marine\", \"metric\": \"BLEU\", \"value\": 32.9, \"quote\": \"Sail scored 32.9 BLEU on Marine.\"}]}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"sail\",\n      \"dataset\": \"marine\",\n      \"metric\": \"BLEU\",\n      \"value\": \"32.9\",\n      \"quote\": \"The model achieved a high level of accuracy in the evaluation.\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "Zinc-3 on Radius yielded a recall of 63.2.",
+      "expected": "{\"results\": [{\"model\": \"Zinc-3\", \"dataset\": \"Radius\", \"metric\": \"recall\", \"value\": 63.2, \"quote\": \"Zinc-3 on Radius yielded a recall of 63.2.\"}]}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"Zinc-3\",\n      \"dataset\": \"Radius\",\n      \"metric\": \"recall\",\n      \"value\": 63.2,\n      \"quote\": \"\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "PineLite achieved 81.4 accuracy on Canopy. On Nova, Orbit-X reached 75.8 F1.",
+      "expected": "{\"results\": [{\"model\": \"PineLite\", \"dataset\": \"Canopy\", \"metric\": \"accuracy\", \"value\": 81.4, \"quote\": \"PineLite achieved 81.4 accuracy on Canopy.\"}, {\"model\": \"Orbit-X\", \"dataset\": \"Nova\", \"metric\": \"F1\", \"value\": 75.8, \"quote\": \"On Nova, Orbit-X reached 75.8 F1.\"}]}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"PineLite\",\n      \"dataset\": \"Canopy\",\n      \"metric\": \"accuracy\",\n      \"value\": \"81.4\",\n      \"quote\": \"On Canopy\"\n    },\n    {\n      \"model\": \"Orbit-X\",\n      \"dataset\": \"Nova\",\n      \"metric\": \"F1\",\n      \"value\": \"75.8\",\n      \"quote\": \"On Nova\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "The model used 96 channels and was trained for five hours.",
+      "expected": "{\"results\": []}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"model\",\n      \"dataset\": \"dataset\",\n      \"metric\": \"metric\",\n      \"value\": \"value\",\n      \"quote\": \"\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    },
+    {
+      "input": "No quantitative evaluations were included.",
+      "expected": "{\"results\": []}",
+      "prediction": "```json\n[\n    {\n      \"model\": \"no_model\",\n      \"dataset\": \"no_dataset\",\n      \"metric\": \"no_metric\",\n      \"value\": \"\",\n      \"quote\": \"\"\n    }\n]\n```",
+      "checks": {
+        "schema": false,
+        "verbatim_support": false,
+        "exact_result": false
+      }
+    }
+  ]
+}

@@ -10,6 +10,7 @@ __pycache__/
 !.env.example
 artifacts/
 *.safetensors
+!training/adapter/adapter_model.safetensors
 *.db*
 *.sqlite*
 .coverage

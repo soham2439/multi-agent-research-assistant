@@ -47,7 +47,9 @@ _next_request = 0.0
 
 
 def terms(query: str) -> list[str]:
-    return [w for w in re.findall(r"[a-z]+[0-9]*|\d+", query.lower()) if w not in STOP]
+    # Normalize compact family names before both indexing and query expansion.
+    normalized = re.sub(r"\b([a-z]+net)(?=b?\d+\b)", r"\1 ", query.lower())
+    return [w for w in re.findall(r"[a-z]+[0-9]*|\d+", normalized) if w not in STOP]
 
 
 def expand(query: str) -> str:

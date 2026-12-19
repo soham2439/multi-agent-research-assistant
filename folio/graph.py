@@ -4,6 +4,7 @@ import asyncio
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from langsmith import tracing_context
 
 from . import extraction, protocols
 from .models import Run, Step
@@ -138,5 +139,7 @@ workflow = build()
 
 
 async def investigate(run: Run, context: str = "") -> Run:
-    output = await workflow.ainvoke({"run": run, "context": context})
+    # Global LangSmith settings must not silently export a research history.
+    with tracing_context(enabled=False):
+        output = await workflow.ainvoke({"run": run, "context": context})
     return output["run"]

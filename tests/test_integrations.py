@@ -2,6 +2,7 @@ import json
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -12,7 +13,8 @@ from folio.models import Results
 
 
 @pytest.mark.asyncio
-async def test_pydantic_ai_openai_chat_contract(monkeypatch):
+@pytest.mark.parametrize("omitted", [False, True])
+async def test_pydantic_ai_openai_chat_contract(monkeypatch, omitted):
     """Exercise the actual Pydantic AI provider. Only the HTTP response is simulated."""
     paper = next(p for p in LIBRARY if p.id == "1706.03762")
     expected = extraction.rule_results(paper)
@@ -34,7 +36,9 @@ async def test_pydantic_ai_openai_chat_contract(monkeypatch):
                             "finish_reason": "stop",
                             "message": {
                                 "role": "assistant",
-                                "content": Results(results=expected).model_dump_json(),
+                                "content": Results(
+                                    results=expected[:1] if omitted else expected
+                                ).model_dump_json(),
                             },
                         }
                     ],
@@ -57,7 +61,7 @@ async def test_pydantic_ai_openai_chat_contract(monkeypatch):
             extraction.extractor.cache_clear()
             server.shutdown()
             thread.join()
-    assert mode == "Pydantic AI"
+    assert mode == ("Pydantic AI + local parser" if omitted else "Pydantic AI")
     assert results == expected
     assert captured[0]["response_format"]["type"] == "json_schema"
     assert captured[0]["messages"][-1]["content"] == paper.abstract
@@ -88,6 +92,25 @@ def test_langfuse_scoring(monkeypatch):
     )
     assert [args.kwargs["value"] for args in span.score.call_args_list] == [1, 0]
     assert all("quote" not in args.kwargs for args in span.score.call_args_list)
+
+
+@pytest.mark.asyncio
+async def test_retry_an_abstention_with_individual_sentences(monkeypatch):
+    rows = ["On Atlas, Vega scored 72.5 F1.", "Vega scored 55.1 BLEU on Sumatra."]
+    paper = LIBRARY[0].model_copy(update={"abstract": " ".join(rows)})
+    expected = extraction.rule_results(paper)
+    calls = []
+
+    async def predict(text):
+        calls.append(text)
+        return SimpleNamespace(output=Results(results=[c for c in expected if c.quote == text]))
+
+    monkeypatch.setenv("FOLIO_MODEL_URL", "http://localhost")
+    monkeypatch.setattr(extraction, "extractor", lambda *args: SimpleNamespace(run=predict))
+    found, mode = await extraction.extract(paper)
+    assert calls == [paper.abstract, *rows]
+    assert len(found) == 2 and found == expected and "retry" in mode
+    assert all(extraction.verify(c, paper).status == "supported" for c in found)
 
 
 @pytest.mark.asyncio

@@ -65,6 +65,22 @@ A successful citation check establishes a match to the retrieved text. Check exp
 
 ## Optional services
 
+### Benchmark extraction with QLoRA
+
+The [bundled adapter](training/adapter/) adds 1,081,344 trained parameters to Qwen2.5-0.5B-Instruct. Both runs used greedy decoding on an NVIDIA GTX 1650. The seven held-out inputs consist of four single results, one combined passage and two abstentions.
+
+| Raw output check | Base | QLoRA |
+| --- | ---: | ---: |
+| Valid result schema | 0/7 | 7/7 |
+| Evidence present for positive inputs and absent for negatives | 0/7 | 6/7 |
+| Exact result list, including quotes | 0/7 | 6/7 |
+
+The base frequently wrapped arrays in Markdown and missed the required JSON object. The adapter missed a passage with two benchmarks. Folio now retries individual sentences after an empty multi-result response and supplements missing, verifiable rows with the local parser. These measurements are from raw model responses, before retries or parser assistance. This small synthetic evaluation cannot establish general accuracy on scientific papers.
+
+Inspect [base predictions](docs/evaluation/baseline.json), [adapter predictions](docs/evaluation/evaluation.json) and [the training record](docs/evaluation/run.json).
+
+### Configuration
+
 - **PostgreSQL and Redis.** Choose a strong URL-safe `POSTGRES_PASSWORD` in `.env` and run `docker compose up --build`. Only the app port is published on loopback. Use `docker compose down` to stop. The named PostgreSQL volume keeps history. For host processes set `DATABASE_URL` and `REDIS_URL` explicitly.
 - **Local QLoRA.** Follow the [training and evaluation guide](training/README.md). It covers NF4 training, held-out metrics, a Transformers development server and vLLM serving with paged attention. Configure `FOLIO_MODEL_URL=http://127.0.0.1:8001/v1` in the app environment. A containerized app needs an endpoint reachable from its network. The server receives paper passages, never review notes.
 - **Sentence embeddings.** Install `sentence-transformers`, cache a compatible model and set `FOLIO_EMBEDDINGS` to its local path or cached identifier. Loading runs on CPU with remote code disabled.

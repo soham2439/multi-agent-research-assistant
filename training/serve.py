@@ -1,4 +1,5 @@
 """Single-worker loopback chat service for trying a trained adapter locally."""
+
 import argparse
 import time
 import uuid
@@ -10,7 +11,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from .model import BASE, DEFAULT_OUTPUT, Generator
+from .model import BASE, Generator, default_adapter
 from .task import MODEL_NAME, PORT, TOKENS
 
 
@@ -33,7 +34,10 @@ def create_app(generator: Generator) -> FastAPI:
 
     @app.get("/v1/models")
     def models():
-        return {"object": "list", "data": [{"id": MODEL_NAME, "object": "model", "owned_by": "local"}]}
+        return {
+            "object": "list",
+            "data": [{"id": MODEL_NAME, "object": "model", "owned_by": "local"}],
+        }
 
     @app.post("/v1/chat/completions")
     def completions(body: Request):
@@ -52,13 +56,22 @@ def create_app(generator: Generator) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return {
-            "id": f"chatcmpl-{uuid.uuid4().hex}", "object": "chat.completion",
-            "model": MODEL_NAME, "created": int(time.time()),
-            "choices": [{
-                "index": 0, "message": {"role": "assistant", "content": text},
-                "finish_reason": "length" if outputs == maximum else "stop",
-            }],
-            "usage": {"prompt_tokens": inputs, "completion_tokens": outputs, "total_tokens": inputs + outputs},
+            "id": f"chatcmpl-{uuid.uuid4().hex}",
+            "object": "chat.completion",
+            "model": MODEL_NAME,
+            "created": int(time.time()),
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": text},
+                    "finish_reason": "length" if outputs == maximum else "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": inputs,
+                "completion_tokens": outputs,
+                "total_tokens": inputs + outputs,
+            },
         }
 
     return app
@@ -67,7 +80,7 @@ def create_app(generator: Generator) -> FastAPI:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default=BASE)
-    parser.add_argument("--adapter", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--adapter", type=Path, default=default_adapter())
     parser.add_argument("--cpu", action="store_true", help="Use unquantized CPU inference")
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()

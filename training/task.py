@@ -1,4 +1,5 @@
 """A small, deterministic benchmark extraction corpus. No paper text or user logs."""
+
 import json
 import math
 
@@ -13,16 +14,46 @@ SYSTEM = (
 
 # Original wording of factual examples. Keep source URLs out of the model inputs.
 SOURCES = [
-    ("https://arxiv.org/abs/1810.04805", "BERT", "SQuAD v1.1", "F1", 93.2,
-     "BERT achieved 93.2 F1 on SQuAD v1.1."),
-    ("https://arxiv.org/abs/1810.04805", "BERT", "MultiNLI", "accuracy", 86.7,
-     "On MultiNLI, BERT reached 86.7% accuracy."),
-    ("https://arxiv.org/abs/1706.03762", "Transformer", "WMT 2014 English-to-German", "BLEU", 28.4,
-     "The Transformer scored 28.4 BLEU on WMT 2014 English-to-German."),
-    ("https://arxiv.org/abs/1706.03762", "Transformer", "WMT 2014 English-to-French", "BLEU", 41.8,
-     "The Transformer reached 41.8 BLEU on WMT 2014 English-to-French."),
-    ("https://arxiv.org/abs/1512.03385", "ResNet ensemble", "ImageNet", "error", 3.57,
-     "A ResNet ensemble reported 3.57% error on ImageNet."),
+    (
+        "https://arxiv.org/abs/1810.04805",
+        "BERT",
+        "SQuAD v1.1",
+        "F1",
+        93.2,
+        "BERT achieved 93.2 F1 on SQuAD v1.1.",
+    ),
+    (
+        "https://arxiv.org/abs/1810.04805",
+        "BERT",
+        "MultiNLI",
+        "accuracy",
+        86.7,
+        "On MultiNLI, BERT reached 86.7% accuracy.",
+    ),
+    (
+        "https://arxiv.org/abs/1706.03762",
+        "Transformer",
+        "WMT 2014 English-to-German",
+        "BLEU",
+        28.4,
+        "The Transformer scored 28.4 BLEU on WMT 2014 English-to-German.",
+    ),
+    (
+        "https://arxiv.org/abs/1706.03762",
+        "Transformer",
+        "WMT 2014 English-to-French",
+        "BLEU",
+        41.8,
+        "The Transformer reached 41.8 BLEU on WMT 2014 English-to-French.",
+    ),
+    (
+        "https://arxiv.org/abs/1512.03385",
+        "ResNet ensemble",
+        "ImageNet",
+        "error",
+        3.57,
+        "A ResNet ensemble reported 3.57% error on ImageNet.",
+    ),
 ]
 # Fictional names, metrics and numbers below are instructional data only.
 TEMPLATES = [
@@ -90,25 +121,32 @@ def examples(split):
         metric = ("AP", "BLEU", "F1", "accuracy", "recall", "precision", "mAP")[(i // 7) % 7]
         value = round(15.0 + (i * 131 % 799) / 10, 1)
         quote = TEMPLATES[i % len(TEMPLATES)].format(
-            model=model, dataset=dataset, metric=metric, value=value,
+            model=model,
+            dataset=dataset,
+            metric=metric,
+            value=value,
         )
         row = (model, dataset, metric, value, quote)
         rows.append(row)
         prefix = "The benchmark includes 25 classes. " if i % 5 == 0 else ""
         yield sample([row], prefix + quote)
     for i in range(0, 12, 2):
-        yield sample(rows[i:i + 2])
+        yield sample(rows[i : i + 2])
     # Mimic the application's multi-row paper notes with unseen fictional values.
     for i in range(14):
         group = []
         for j in range(2 + i % 3):
             model = ("Aster", "Beryl-7", "Cedar 2B", "Dime/8")[(i + j) % 4]
-            dataset = ("Demo-V", "Fixture-A", "Eval7 dev", "Task-Z validation", "ToySet v1.0")[i % 5]
+            dataset = ("Demo-V", "Fixture-A", "Eval7 dev", "Task-Z validation", "ToySet v1.0")[
+                i % 5
+            ]
             metric = ("AP", "exact match", "Test F1", "accuracy (%)", "top-1 accuracy (%)")[i // 3]
             value = round(34.0 + ((i * 23 + j * 89) % 600) / 10, 1)
             quote = f"{model} scored {value} {metric} on {dataset}."
             group.append((model, dataset, metric, value, quote))
-        yield sample(group, "Table 2. Evaluation on a held-out task.\n" + "\n".join(row[-1] for row in group))
+        yield sample(
+            group, "Table 2. Evaluation on a held-out task.\n" + "\n".join(row[-1] for row in group)
+        )
     for passage in NEGATIVES:
         yield sample([], passage)
 
@@ -120,20 +158,27 @@ def score(candidate, sample):
         result = json.loads(candidate)
         found = result["results"]
         limits = {"model": 100, "dataset": 100, "metric": 80, "quote": 1000}
-        structured = isinstance(found, list) and len(found) <= 20 and all(
-            isinstance(item, dict)
-            and set(item) == set(limits) | {"value"}
-            and all(isinstance(item[k], str) and 1 <= len(item[k].strip()) <= limit
-                    for k, limit in limits.items())
-            and type(item["value"]) in (int, float)
-            and math.isfinite(item["value"])
-            for item in found
+        structured = (
+            isinstance(found, list)
+            and len(found) <= 20
+            and all(
+                isinstance(item, dict)
+                and set(item) == set(limits) | {"value"}
+                and all(
+                    isinstance(item[k], str) and 1 <= len(item[k].strip()) <= limit
+                    for k, limit in limits.items()
+                )
+                and type(item["value"]) in (int, float)
+                and math.isfinite(item["value"])
+                for item in found
+            )
         )
     except (ValueError, KeyError, TypeError, OverflowError):
         structured, found = False, []
     return {
         "schema": structured,
-        "verbatim_support": structured and bool(found) == bool(expected)
+        "verbatim_support": structured
+        and bool(found) == bool(expected)
         and all(item["quote"] in sample[1]["content"] for item in found),
         "exact_result": structured and found == expected,
     }

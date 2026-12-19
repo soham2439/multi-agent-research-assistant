@@ -4,6 +4,7 @@ services:
     ports:
       - "127.0.0.1:8001:8000"
     shm_size: 1gb
+    mem_limit: ${FOLIO_VLLM_MEMORY:-3200m}
     volumes:
       - type: bind
         source: ${FOLIO_BASE_DIR:-./artifacts/base}
@@ -12,14 +13,17 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ./artifacts/adapter
+        source: ${FOLIO_ADAPTER_DIR:-./training/adapter}
         target: /models/adapter
         read_only: true
         bind:
           create_host_path: false
     environment:
       VLLM_CPU_KVCACHE_SPACE: "1"
-      VLLM_CPU_OMP_THREADS_BIND: "auto"
+      VLLM_CPU_OMP_THREADS_BIND: "nobind"
+      VLLM_ENABLE_V1_MULTIPROCESSING: "0"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "3"
       VLLM_NO_USAGE_STATS: "1"
       HF_HUB_OFFLINE: "1"
       OMP_NUM_THREADS: "3"
