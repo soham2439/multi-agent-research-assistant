@@ -50,13 +50,28 @@ The development server implements the non-streaming chat requests used here with
 
 With either server running, run `python -m training.probe` from the second shell. It uses a held-out prompt, prints the raw prediction and exits unsuccessfully if the result fails the fixture check.
 
-## Serve with vLLM on Linux
+## Prepare the serving weights for vLLM
+
+Run this once from an environment with the training dependencies. The command downloads the pinned Qwen snapshot if necessary. To use a local snapshot, append `--base PATH`. Use `--cpu` for export on a host without CUDA. Training still uses CUDA.
+
+```powershell
+python -m training.export_base
+```
+
+The exporter uses the training NF4 settings, then reconstructs the frozen weights as dense FP16 tensors in `artifacts/vllm-base` (about 1 GB). The adapter stays separate. This step matters for the bundled adapter. In a controlled Transformers check the original FP16 base with the adapter returned an empty list for both the PineLite and EfficientNet-B7 prompts. The reconstructed base with the same adapter extracted both correctly. Two regression checks cannot establish a general comparison of precision levels.
+
+The export stays local and is excluded from Git. CPU and CUDA rounding can differ. Run the probes below on the actual serving engine after changing the export or device. Do not quantize this export again. Use the original snapshot for training and NF4 evaluation.
+
+### CPU development server
+
+For a smaller local process after exporting, use `python -m training.serve --cpu-bf16 --base artifacts/vllm-base --adapter training/adapter`. It loads the reconstructed weights in bfloat16 through Transformers. It shares the chat API and probes with vLLM. The full vLLM engine has a separate verification workflow below.
+
+### Serve with vLLM on a Linux GPU
 
 Use a separate [vLLM-compatible GPU environment](https://docs.vllm.ai/en/stable/getting_started/installation/gpu/) with the trained adapter directory available. Stop the development server before reusing its port.
 
 ```bash
-vllm serve Qwen/Qwen2.5-0.5B-Instruct \
-  --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+vllm serve "$PWD/artifacts/vllm-base" \
   --host 127.0.0.1 --port 8001 --dtype half --max-model-len 4096 \
   --enable-lora --max-lora-rank 8 --lora-modules "benchmark-extractor=$PWD/training/adapter"
 ```
@@ -65,10 +80,9 @@ vllm serve Qwen/Qwen2.5-0.5B-Instruct \
 
 ### Docker CPU serving
 
-The separate [x86-64 CPU service](../compose.vllm.yaml) mounts the base snapshot and adapter read-only and publishes port 8001 on loopback. Use Docker with Linux containers. Close any development server using that port. From the repository root, download the pinned base once with the training environment, or point `FOLIO_BASE_DIR` at an existing copy containing `model.safetensors`, `config.json` and tokenizer files.
+The separate [x86-64 CPU service](../compose.vllm.yaml) mounts the exported base and adapter read-only and publishes port 8001 on loopback. Use Docker with Linux containers. Close any development server using that port. Run from the repository root after the export. Set `FOLIO_BASE_DIR` only if the reconstructed weights are in another directory.
 
 ```powershell
-python -c "from huggingface_hub import snapshot_download; from training.model import BASE, REVISION; snapshot_download(BASE, revision=REVISION, local_dir='artifacts/base')"
 docker compose -f compose.vllm.yaml up -d
 docker compose -f compose.vllm.yaml logs -f model
 ```
@@ -83,3 +97,7 @@ python -m uvicorn folio.app:app --port 8000
 ```
 
 Stop the model with `docker compose -f compose.vllm.yaml down`. The container disables external model downloads. Ensure that the local base and the adapter match before starting it.
+
+### Manual CI check
+
+On GitHub, open **Actions → Verify the vLLM adapter → Run workflow**. The [workflow](../.github/workflows/vllm.yml) downloads the pinned base, reconstructs it on CPU and serves the committed adapter in the pinned Docker image. It waits for the adapter by name, runs both probes and tears down the service. This check consumes runner time only when started manually. The ordinary test suite runs without a model server.

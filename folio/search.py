@@ -147,7 +147,12 @@ def rank(papers: list[Paper], query: str, limit: int = 5) -> list[Paper]:
     if not papers or not terms(query):
         return []
     texts = [p.title + " " + p.abstract for p in papers]
-    corpus = [terms(t) or ["_"] for t in texts]
+    # Index the compact spelling of numbered names such as DETR-DC5 and
+    # CIFAR-10. Keep the original text for the encoder and citation checks.
+    corpus = []
+    for text in texts:
+        aliases = re.findall(r"\b[a-z]+(?:-[a-z]*\d+)+\b", text.lower())
+        corpus.append(terms(text) + [a.replace("-", "") for a in aliases] or ["_"])
     keywords = set(terms(query))
     sparse = BM25Plus(corpus, delta=0).get_scores(list(keywords))
     vectors = np.ascontiguousarray(embed(texts, query), dtype=np.float32)

@@ -7,7 +7,7 @@ services:
     mem_limit: ${FOLIO_VLLM_MEMORY:-3200m}
     volumes:
       - type: bind
-        source: ${FOLIO_BASE_DIR:-./artifacts/base}
+        source: ${FOLIO_BASE_DIR:-./artifacts/vllm-base}
         target: /models/base
         read_only: true
         bind:
@@ -19,7 +19,6 @@ services:
         bind:
           create_host_path: false
     environment:
-      VLLM_CPU_KVCACHE_SPACE: "1"
       VLLM_CPU_OMP_THREADS_BIND: "nobind"
       VLLM_ENABLE_V1_MULTIPROCESSING: "0"
       OPENBLAS_NUM_THREADS: "1"
@@ -40,7 +39,7 @@ services:
       - --max-num-seqs
       - "1"
       - --kv-cache-memory-bytes
-      - "134217728"
+      - "67108864"
       - --enforce-eager
       - --enable-lora
       - --max-lora-rank

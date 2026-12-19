@@ -1,0 +1,59 @@
+name: Verify the vLLM adapter
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  serve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      FOLIO_MODEL_URL: http://127.0.0.1:8001/v1
+      FOLIO_VLLM_MEMORY: 5g
+      OMP_NUM_THREADS: "2"
+      PYDANTIC_AI_NO_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -r training/requirements.txt -r requirements.txt
+          python -m pip check
+      - name: Reconstruct the frozen weights from the pinned Qwen revision
+        run: |
+          python -m training.check_export
+          python -m training.export_base --cpu
+      - name: Start the CPU server and wait for the named adapter
+        run: |
+          docker compose -f compose.vllm.yaml up -d
+          for attempt in {1..120}; do
+            if curl -fs --max-time 5 "$FOLIO_MODEL_URL/models" | jq -e '.data[] | select(.id=="benchmark-extractor")'; then
+              exit 0
+            fi
+            if ! docker compose -f compose.vllm.yaml ps --status running --services | grep -qx model; then
+              echo 'vLLM exited before the adapter was ready.'
+              exit 1
+            fi
+            sleep 5
+          done
+          echo 'Timed out waiting for the adapter.'
+          exit 1
+      - name: Require the held-out answer and a source-checked Pydantic AI result
+        run: |
+          python -m training.probe
+          python -m folio.probe
+      - name: Show the engine log on failure
+        if: failure()
+        run: docker compose -f compose.vllm.yaml logs --tail 100 model
+      - name: Stop the test server
+        if: always()
+        run: docker compose -f compose.vllm.yaml down

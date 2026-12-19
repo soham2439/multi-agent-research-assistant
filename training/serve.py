@@ -81,10 +81,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--adapter", type=Path, default=default_adapter())
-    parser.add_argument("--cpu", action="store_true", help="Use unquantized CPU inference")
+    device = parser.add_mutually_exclusive_group()
+    device.add_argument("--cpu", action="store_true", help="Use float32 CPU inference")
+    device.add_argument(
+        "--cpu-bf16", action="store_true", help="Load dense weights in bfloat16 on CPU"
+    )
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
-    app = create_app(Generator(args.base, args.adapter, args.cpu))
+    app = create_app(
+        Generator(args.base, args.adapter, args.cpu or args.cpu_bf16, cpu_bf16=args.cpu_bf16)
+    )
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 
